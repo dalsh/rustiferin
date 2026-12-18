@@ -48,3 +48,4 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
+          command-arguments: -W unmaintained

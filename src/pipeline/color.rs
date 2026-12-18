@@ -202,22 +202,21 @@ fn scale_channel(c: u8, factor: f32) -> u8 {
 
 fn kelvin_to_rgb_factors(kelvin: u32) -> (f32, f32, f32) {
     let temp = (kelvin as f32) / 100.0;
-    let r;
-    let g;
-    let b;
-    if temp <= 66.0 {
-        r = 255.0;
-        g = (99.470_8 * temp.max(1.0).ln() - 161.119_57).clamp(0.0, 255.0);
-        b = if temp <= 19.0 {
+    let (r, g, b) = if temp <= 66.0 {
+        let g = (99.470_8 * temp.max(1.0).ln() - 161.119_57).clamp(0.0, 255.0);
+        let b = if temp <= 19.0 {
             0.0
         } else {
             (138.517_73 * (temp - 10.0).max(1.0).ln() - 305.044_8).clamp(0.0, 255.0)
         };
+        (255.0, g, b)
     } else {
-        r = (329.698_73 * (temp - 60.0).powf(-0.133_204_76)).clamp(0.0, 255.0);
-        g = (288.122_16 * (temp - 60.0).powf(-0.075_514_85)).clamp(0.0, 255.0);
-        b = 255.0;
-    }
+        (
+            (329.698_73 * (temp - 60.0).powf(-0.133_204_76)).clamp(0.0, 255.0),
+            (288.122_16 * (temp - 60.0).powf(-0.075_514_85)).clamp(0.0, 255.0),
+            255.0,
+        )
+    };
     (r / 255.0, g / 255.0, b / 255.0)
 }
 

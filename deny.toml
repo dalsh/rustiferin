@@ -1,6 +1,6 @@
 [graph]
 all-features = false
-features = ["wayland", "mqtt", "tray"]
+features = ["wayland", "mqtt", "tray", "kms"]
 
 [licenses]
 version = 2
@@ -27,24 +27,26 @@ version = 2
 yanked = "deny"
 # rumqttc 0.25.1 pins `rustls-webpki = "0.102.8"` and `rustls-pemfile = "2"`,
 # so we cannot upgrade to the fixed versions without forking rumqttc. The
-# four rustls-webpki CVEs require a misissued/attacker-controlled certificate
-# chain to exploit; for an MQTT client connecting to a configured broker
-# this is not a realistic attack vector. Revisit when rumqttc cuts a release
-# tracking rustls 0.23+.
+# rustls-webpki CVEs require a misissued/attacker-controlled certificate chain
+# (or leaked emSign intermediate key) to exploit; for an MQTT client connecting
+# to a configured broker this is not a realistic attack vector (the 0.103.x copy
+# used by rustls itself is patched to 0.103.17). Revisit when rumqttc cuts a
+# release tracking rustls 0.23+ without pinning 0.102.8.
+#
+# quick-xml 0.39 is a build-time-only dependency: wayland-scanner (a
+# proc-macro) uses it to parse the trusted Wayland protocol XML shipped
+# with the crate at compile time. Both advisories are runtime-parsing DoS
+# vectors against untrusted XML, which never reaches this path. wayland-scanner
+# pins quick-xml = "^0.39" so we cannot bump to the fixed 0.41 without moving
+# the whole wayland stack. Revisit when wayland-scanner allows quick-xml 0.41+.
 ignore = [
-    "RUSTSEC-2025-0134", # rustls-pemfile unmaintained (replaced by rustls-pki-types)
-    "RUSTSEC-2026-0049", # rustls-webpki: CRL DistributionPoint matching
-    "RUSTSEC-2026-0098", # rustls-webpki: URI name constraints
-    "RUSTSEC-2026-0099", # rustls-webpki: wildcard name constraints
-    "RUSTSEC-2026-0104", # rustls-webpki: CRL parse panic
-    # quick-xml 0.39 is a build-time-only dependency: wayland-scanner (a
-    # proc-macro) uses it to parse the trusted Wayland protocol XML shipped
-    # with the crate at compile time. Both advisories are runtime-parsing DoS
-    # vectors against untrusted XML, which never reaches this path. wayland-scanner
-    # pins quick-xml = "^0.39" so we cannot bump to the fixed 0.41 without moving
-    # the whole wayland stack. Revisit when wayland-scanner allows quick-xml 0.41+.
-    "RUSTSEC-2026-0194", # quick-xml: quadratic run time on duplicate attribute names
-    "RUSTSEC-2026-0195", # quick-xml: unbounded namespace-declaration allocation
+    { id = "RUSTSEC-2026-0049", reason = "rustls-webpki 0.102.8 pinned by rumqttc 0.25.1: CRL DistributionPoint matching" },
+    { id = "RUSTSEC-2026-0098", reason = "rustls-webpki 0.102.8 pinned by rumqttc 0.25.1: URI name constraints" },
+    { id = "RUSTSEC-2026-0099", reason = "rustls-webpki 0.102.8 pinned by rumqttc 0.25.1: wildcard name constraints" },
+    { id = "RUSTSEC-2026-0104", reason = "rustls-webpki 0.102.8 pinned by rumqttc 0.25.1: CRL parse panic" },
+    { id = "RUSTSEC-2026-0382", reason = "rustls-webpki 0.102.8 pinned by rumqttc 0.25.1: distrusted emSign intermediates (0.103.x copy is patched)" },
+    { id = "RUSTSEC-2026-0194", reason = "quick-xml 0.39 build-time only via wayland-scanner (trusted protocol XML)" },
+    { id = "RUSTSEC-2026-0195", reason = "quick-xml 0.39 build-time only via wayland-scanner (trusted protocol XML)" },
 ]
 
 [bans]

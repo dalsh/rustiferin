@@ -226,7 +226,7 @@ mod tests {
     fn solid_frame(width: u32, height: u32, b: u8, g: u8, r: u8) -> Frame {
         let stride = width * 4;
         let mut buf = vec![0u8; (stride * height) as usize];
-        for px in buf.chunks_exact_mut(4) {
+        for px in buf.as_chunks_mut::<4>().0 {
             px[0] = b;
             px[1] = g;
             px[2] = r;

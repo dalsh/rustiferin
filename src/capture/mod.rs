@@ -299,7 +299,7 @@ mod tests {
     fn red_frame(width: u32, height: u32) -> Frame {
         let stride = width * 4;
         let mut buf = vec![0u8; (stride * height) as usize];
-        for px in buf.chunks_exact_mut(4) {
+        for px in buf.as_chunks_mut::<4>().0 {
             // BGRA red
             px[0] = 0;
             px[1] = 0;

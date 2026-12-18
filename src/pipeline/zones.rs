@@ -206,7 +206,7 @@ mod tests {
     fn solid_bgra(width: u32, height: u32, b: u8, g: u8, r: u8) -> Frame {
         let stride = width * 4;
         let mut buf = vec![0u8; (stride * height) as usize];
-        for px in buf.chunks_exact_mut(4) {
+        for px in buf.as_chunks_mut::<4>().0 {
             px[0] = b;
             px[1] = g;
             px[2] = r;
@@ -487,7 +487,7 @@ mod tests {
         let height = 2u32;
         let stride = width * 4;
         let mut buf = vec![0u8; (stride * height) as usize];
-        for px in buf.chunks_exact_mut(4) {
+        for px in buf.as_chunks_mut::<4>().0 {
             px[0] = 200; // R
             px[1] = 100; // G
             px[2] = 50; // B
@@ -519,7 +519,7 @@ mod tests {
         let height = 2u32;
         let stride = width * 4;
         let mut buf = vec![0u8; (stride * height) as usize];
-        for px in buf.chunks_exact_mut(4) {
+        for px in buf.as_chunks_mut::<4>().0 {
             px[0] = 99; // padding (must be ignored)
             px[1] = 10; // R
             px[2] = 20; // G
