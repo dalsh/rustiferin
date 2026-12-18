@@ -1,7 +1,7 @@
 //! Wire protocol for gpu-screen-recorder's `gsr-kms-server` helper.
 //!
 //! These structs mirror `kms/kms_shared.h` from gpu-screen-recorder **protocol
-//! version 6** (as shipped in gsr 5.14.x) byte-for-byte: the server writes a
+//! version 7** (as shipped in gsr 6.2.x) byte-for-byte: the server writes a
 //! fixed-size `gsr_kms_response` to the socket via `iovec` and passes the
 //! dma-buf fds out-of-band via `SCM_RIGHTS`. The layout is validated against the
 //! real C ABI by the `const` size assertions below (probed on x86_64 with
@@ -16,7 +16,8 @@
 //! This is gsr's *internal* contract; it drifts. A gsr upgrade can change both
 //! the version and the struct layout (e.g. the v5 -> v6 bump in gsr 5.14
 //! replaced `is_cursor` bool with a `plane_type` enum, renamed `x/y` to
-//! `src_x/src_y`, and added `dst_*`/`zpos`). When the version check fails:
+//! `src_x/src_y`, and added `dst_*`/`zpos`; v6 -> v7 in gsr 6.2 renamed
+//! `connector_id` to `crtc_id`). When the version check fails:
 //!
 //! 1. `pacman -Q gpu-screen-recorder` for the installed version, then fetch its
 //!    header at that git tag:
@@ -26,7 +27,7 @@
 //!    `const` size assertions below to match the new layout.
 //! 3. Re-verify exact sizes with a C probe compiled against libdrm
 //!    (`gcc p.c $(pkg-config --cflags-only-I libdrm)`) printing `sizeof`/`offsetof`;
-//!    make the assertions match. (v6 on x86_64: request 12, dma_buf 12, item 160,
+//!    make the assertions match. (v7 on x86_64: request 12, dma_buf 12, item 160,
 //!    response 1424; libdrm's `hdr_output_metadata` is 32 bytes.)
 //! 4. If the handshake changed, update `super::client` against `kms/client/kms_client.c`.
 //! 5. Validate end-to-end with `cargo run --example kms_probe --features kms`
@@ -39,7 +40,7 @@ use std::os::fd::RawFd;
 
 /// gsr protocol version this client speaks. Must equal the server's, else the
 /// struct layout may differ and we refuse to proceed.
-pub const GSR_KMS_PROTOCOL_VERSION: u32 = 6;
+pub const GSR_KMS_PROTOCOL_VERSION: u32 = 7;
 pub const GSR_KMS_MAX_ITEMS: usize = 8;
 pub const GSR_KMS_MAX_DMA_BUFS: usize = 4;
 
@@ -99,7 +100,8 @@ pub struct KmsResponseItem {
     pub height: u32,
     pub pixel_format: u32,
     pub modifier: u64,
-    pub connector_id: u32,
+    /// `crtc_id` (renamed from `connector_id` in v7).
+    pub crtc_id: u32,
     /// `gsr_kms_plane_type` enum (v6); compare to [`KMS_PLANE_TYPE_CURSOR`].
     pub plane_type: i32,
     /// C `bool`; nonzero = true.
@@ -203,10 +205,10 @@ pub struct FdCountMismatch {
 }
 
 /// Pick the framebuffer plane to sample for bias lighting: the largest
-/// non-cursor plane, optionally restricted to a specific `connector_id` (0 in
+/// non-cursor plane, optionally restricted to a specific `crtc_id` (0 in
 /// the response means "unknown", so it never matches a filter). Returns the
 /// index into `response.items`, or `None` if there is no usable plane.
-pub fn select_primary_plane(response: &KmsResponse, connector_id: Option<u32>) -> Option<usize> {
+pub fn select_primary_plane(response: &KmsResponse, crtc_id: Option<u32>) -> Option<usize> {
     let num_items = response.num_items.max(0) as usize;
     response
         .items
@@ -214,8 +216,8 @@ pub fn select_primary_plane(response: &KmsResponse, connector_id: Option<u32>) -
         .take(num_items)
         .enumerate()
         .filter(|(_, it)| !it.is_cursor() && it.num_dma_bufs > 0)
-        .filter(|(_, it)| match connector_id {
-            Some(want) => it.connector_id == want,
+        .filter(|(_, it)| match crtc_id {
+            Some(want) => it.crtc_id == want,
             None => true,
         })
         .max_by_key(|(_, it)| (it.width as u64) * (it.height as u64))
@@ -230,7 +232,7 @@ mod tests {
         width: u32,
         height: u32,
         is_cursor: bool,
-        connector: u32,
+        crtc_id: u32,
         num_bufs: i32,
     ) -> KmsResponseItem {
         let mut it: KmsResponseItem = unsafe { std::mem::zeroed() };
@@ -241,7 +243,7 @@ mod tests {
         } else {
             0 // KMS_PLANE_TYPE_PRIMARY
         };
-        it.connector_id = connector;
+        it.crtc_id = crtc_id;
         it.num_dma_bufs = num_bufs;
         it
     }
@@ -295,10 +297,10 @@ mod tests {
     }
 
     #[test]
-    fn select_primary_honors_connector_filter() {
+    fn select_primary_honors_crtc_filter() {
         let r = response(&[
             item(2560, 1440, false, 1, 1),
-            item(3840, 2160, false, 2, 1), // bigger, but different connector
+            item(3840, 2160, false, 2, 1), // bigger, but different crtc
         ]);
         assert_eq!(select_primary_plane(&r, Some(1)), Some(0));
     }

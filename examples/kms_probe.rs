@@ -30,11 +30,11 @@ fn main() -> anyhow::Result<()> {
     println!("num_items = {n}");
     for (i, it) in resp.items.iter().take(n).enumerate() {
         println!(
-            "  item[{i}]: {}x{} cursor={} connector={} fmt={:#010x} modifier={:#018x} dma_bufs={}",
+            "  item[{i}]: {}x{} cursor={} crtc={} fmt={:#010x} modifier={:#018x} dma_bufs={}",
             it.width,
             it.height,
             it.is_cursor(),
-            it.connector_id,
+            it.crtc_id,
             it.pixel_format,
             it.modifier,
             it.num_dma_bufs
