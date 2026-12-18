@@ -60,7 +60,7 @@ fn main() -> anyhow::Result<()> {
     println!("center RGBA = {:?}", &buf[center..center + 4]);
     let (mut sr, mut sg, mut sb) = (0u64, 0u64, 0u64);
     let px = (w as u64) * (h as u64);
-    for c in buf.chunks_exact(4) {
+    for c in buf.as_chunks::<4>().0 {
         sr += c[0] as u64;
         sg += c[1] as u64;
         sb += c[2] as u64;

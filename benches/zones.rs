@@ -19,7 +19,7 @@ fn build_frame(width: u32, height: u32) -> Frame {
     let mut buf = vec![0u8; (stride * height) as usize];
     // Cheap-but-non-trivial fill so the compiler can't constant-fold the averaging.
     let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
-    for chunk in buf.chunks_exact_mut(4) {
+    for chunk in buf.as_chunks_mut::<4>().0 {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
         chunk[0] = (state >> 56) as u8;
         chunk[1] = (state >> 48) as u8;
